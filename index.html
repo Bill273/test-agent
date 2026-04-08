@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Delivery App 交互 Demo</title>
+    <style>
+      :root { --blue: #315efb; --text: #1f2a44; --muted: #75819a; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #e9edf7; color: var(--text); }
+      .phone-frame { width: min(430px, 100vw); margin: 0 auto; min-height: 100vh; background: #fff; position: relative; padding-bottom: 88px; }
+      .topbar { display:flex; justify-content:space-between; padding:16px 20px 8px; font-size:22px; }
+      .demo-panel { margin: 0 20px 10px; border: 1px solid #e4e9f7; border-radius: 12px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; }
+      .demo-actions { display: flex; gap: 8px; }
+      .ghost { border: 1px solid #d8def0; background: #f8faff; border-radius: 10px; padding: 6px 10px; color: #30419a; }
+      .screen { display: none; padding: 0 20px 20px; opacity: 0; transform: translateY(6px); }
+      .screen.active { display: block; animation: fadeSlide .22s ease-out forwards; }
+      @keyframes fadeSlide { to { opacity: 1; transform: translateY(0); } }
+      .hero h1 { margin:0; color:#2438a5; letter-spacing:1px; }
+      .hero p { margin:2px 0 18px; color:#4c65b8; }
+      .search-row { display:flex; gap:12px; margin-bottom:16px; }
+      .search-row input { flex:1; border:1px solid #dbe2f2; border-radius:20px; padding:12px 14px; font-size:16px; }
+      .primary { border:none; background:var(--blue); color:white; border-radius:20px; padding:0 18px; font-size:20px; }
+      .categories { display:grid; grid-template-columns: repeat(5,1fr); gap:8px; margin-bottom:14px; }
+      .categories.small { grid-template-columns: repeat(4,1fr); }
+      .cat { border: 0; background: transparent; text-align:center; font-size:12px; cursor:pointer; color:#3f4960; }
+      .cat .bubble { width:56px; height:56px; margin:0 auto 6px; border-radius:50%; display:grid; place-items:center; background:#f3f4f8; font-size:22px; }
+      .cat.active .bubble { background:#e6edff; outline:2px solid #b9cbff; }
+      .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+      .chip { border:none; background:#edf0f6; color:#49556e; border-radius:16px; padding:8px 14px; cursor:pointer; }
+      .chip.active { background:#dbe5ff; color:#1d3fce; }
+      .product-grid { display:grid; grid-template-columns: repeat(2,1fr); gap:12px; }
+      .card { background:#fff; border:1px solid #edf0f8; border-radius:16px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.04); }
+      .banner { height:96px; background:linear-gradient(130deg,#ffd766,#ff7a59); display:flex; align-items:center; justify-content:center; color:white; font-weight:700; }
+      .card .content { padding:10px; }
+      .muted { color:var(--muted); }
+      .list, .feed { display:grid; gap:10px; }
+      .item, .post { padding:10px; border-radius:14px; border:1px solid #e7ebf5; background:#fff; }
+      .profile { text-align:center; }
+      .segmented { display:flex; background:#f0f2f8; border-radius:20px; padding:4px; gap:4px; }
+      .seg { flex:1; border:none; border-radius:16px; background:transparent; padding:8px; }
+      .seg.active { background:var(--blue); color:#fff; }
+      .wide { width:100%; padding:12px; font-size:16px; margin-top:12px; }
+      .event-log-wrap { padding: 0 20px; margin-bottom: 8px; }
+      .event-title { font-size: 12px; color: #60708d; margin-bottom: 6px; }
+      .event-log { max-height: 72px; overflow: auto; border: 1px dashed #d5dced; border-radius: 10px; font-size: 12px; padding: 6px; color: #445169; background: #fafcff; }
+      .tabbar { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:min(430px,100vw); display:grid; grid-template-columns:repeat(4,1fr); background:#fff; border-top:1px solid #e7ebf5; }
+      .tab { border:none; background:transparent; padding:14px 6px; color:#7a849c; }
+      .tab.active { color:var(--blue); font-weight:600; }
+      .toast { position: absolute; left: 50%; bottom: 94px; transform: translateX(-50%) translateY(10px); background: rgba(24, 33, 77, 0.92); color: #fff; border-radius: 18px; font-size: 12px; padding: 8px 12px; opacity: 0; pointer-events: none; transition: .2s; }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+  </head>
+  <body>
+    <div class="phone-frame">
+      <header class="topbar"><span>18:00</span><span>📶 🔋</span></header>
+      <section class="demo-panel"><strong>交互演示</strong><div class="demo-actions"><button id="autoDemoBtn" class="ghost">自动演示</button><button id="resetDemoBtn" class="ghost">重置</button></div></section>
+      <main id="screen-home" class="screen active"><section class="hero"><h1>LONGHE</h1><p>PREMIUM DELIVERY</p></section><div class="search-row"><input id="searchInput" type="text" placeholder="搜索 delicacies..." /><button id="magicBtn" class="primary">✨</button></div><section class="categories" id="categoryList"></section><section class="chips" id="chipList"><button class="chip active" data-chip="all">全部</button><button class="chip" data-chip="flash">Flash Sale</button><button class="chip" data-chip="popular">Popular</button><button class="chip" data-chip="new">新品</button></section><section><h2>Today’s Picks</h2><div id="productGrid" class="product-grid"></div></section></main>
+      <main id="screen-shop" class="screen"><h2>Shopping Lists</h2><p class="muted">点击分类筛选订阅商品</p><section class="categories small" id="shopCategoryList"></section><div id="subscriptionList" class="list"></div></main>
+      <main id="screen-community" class="screen"><section class="profile"><h2>New Cross</h2><p class="muted">8 Lewisham Way SE14 6QJ</p><div class="segmented" id="communityTabs"><button class="seg active" data-tab="group">Group Buy</button><button class="seg" data-tab="live">Live</button><button class="seg" data-tab="share">Share</button></div></section><div id="communityFeed" class="feed"></div></main>
+      <main id="screen-club" class="screen"><h2>Club</h2><p class="muted">积分: <span id="points">120</span></p><button id="checkInBtn" class="primary wide">每日签到 +10</button></main>
+      <section class="event-log-wrap"><div class="event-title">实时交互日志</div><div id="eventLog" class="event-log"></div></section>
+      <nav class="tabbar" id="tabbar"><button class="tab active" data-screen="home">Home</button><button class="tab" data-screen="shop">Shop</button><button class="tab" data-screen="community">Community</button><button class="tab" data-screen="club">Club</button></nav>
+      <div id="toast" class="toast"></div>
+    </div>
+
+    <script>
+      const categories = [
+        { key: 'snack', name: 'Snack', icon: '🧁' },
+        { key: 'drink', name: 'Drinks', icon: '🥤' },
+        { key: 'club', name: 'Club', icon: '🎟️' },
+        { key: 'dinner', name: 'Dinner', icon: '🍽️' },
+        { key: 'alcohol', name: 'Alcohol', icon: '🍸' }
+      ];
+      const products = [
+        { name: 'Catalina Crunch', tag: 'flash', category: 'snack', score: '4.8' },
+        { name: 'Maggi Pack', tag: 'flash', category: 'dinner', score: '4.6' },
+        { name: 'Pasta Toscana', tag: 'popular', category: 'dinner', score: '4.9' },
+        { name: 'Sparkling Cola', tag: 'new', category: 'drink', score: '4.5' }
+      ];
+      const subscriptions = [
+        { name: 'Nestlé Pure Life 460ml', category: 'drink' },
+        { name: 'Scott Toilet Paper', category: 'club' },
+        { name: 'Organic Veg Box', category: 'dinner' }
+      ];
+      const communityData = {
+        group: ['团购进行中：坚果 2 件 8 折', '本周 TOP 清单已更新'],
+        live: ['直播中：生鲜秒杀 + 限时券', '直播预告：周五 20:00 酒水专场'],
+        share: ['用户 Longhe：这个酸奶真的好吃！', '用户 Nana：10 分钟晚餐组合推荐']
+      };
+      let activeCategory = null;
+      let activeChip = 'all';
+      let autoDemoTimer = null;
+      const logEl = document.getElementById('eventLog');
+      const toastEl = document.getElementById('toast');
+
+      const addLog = (text) => {
+        const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+        logEl.innerHTML = `<div>[${time}] ${text}</div>` + logEl.innerHTML;
+      };
+      const showToast = (text) => {
+        toastEl.textContent = text;
+        toastEl.classList.add('show');
+        setTimeout(() => toastEl.classList.remove('show'), 1200);
+      };
+      const setScreen = (screen) => {
+        document.querySelectorAll('.tab').forEach((x) => x.classList.remove('active'));
+        document.querySelectorAll('.screen').forEach((x) => x.classList.remove('active'));
+        document.querySelector(`[data-screen="${screen}"]`).classList.add('active');
+        document.getElementById(`screen-${screen}`).classList.add('active');
+        addLog(`切换页面 → ${screen}`);
+      };
+      const setChip = (chipName) => {
+        activeChip = chipName;
+        document.querySelectorAll('.chip').forEach((x) => x.classList.remove('active'));
+        document.querySelector(`[data-chip="${chipName}"]`)?.classList.add('active');
+        renderProducts();
+        addLog(`筛选标签 → ${chipName}`);
+      };
+
+      function renderCategories(targetId, small = false) {
+        const el = document.getElementById(targetId);
+        el.innerHTML = categories
+          .map((c) => `<button class="cat ${activeCategory === c.key ? 'active' : ''}" data-cat="${c.key}"><div class="bubble">${c.icon}</div>${small ? c.name.slice(0, 5) : c.name}</button>`)
+          .join('');
+      }
+      function renderProducts() {
+        const grid = document.getElementById('productGrid');
+        const searchVal = document.getElementById('searchInput').value.trim().toLowerCase();
+        const filtered = products.filter((p) => (activeChip === 'all' || p.tag === activeChip) && (!activeCategory || p.category === activeCategory) && (!searchVal || p.name.toLowerCase().includes(searchVal)));
+        grid.innerHTML = filtered.length ? filtered.map((p) => `<article class="card"><div class="banner">${p.tag.toUpperCase()}</div><div class="content"><strong>${p.name}</strong><div class="muted">⭐ ${p.score}</div></div></article>`).join('') : '<p class="muted">没有匹配结果，试试其他关键词。</p>';
+      }
+      function renderSubscriptions() {
+        document.getElementById('subscriptionList').innerHTML = subscriptions
+          .filter((s) => !activeCategory || s.category === activeCategory)
+          .map((s) => `<div class="item"><strong>${s.name}</strong><div class="muted">自动补货开启中</div></div>`)
+          .join('');
+      }
+      function renderCommunity(tab = 'group') {
+        document.getElementById('communityFeed').innerHTML = communityData[tab].map((text) => `<article class="post">${text}</article>`).join('');
+      }
+
+      document.getElementById('tabbar').addEventListener('click', (e) => {
+        const btn = e.target.closest('.tab');
+        if (btn) setScreen(btn.dataset.screen);
+      });
+      document.getElementById('chipList').addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        setChip(chip.dataset.chip);
+        showToast(`已切换到 ${chip.dataset.chip}`);
+      });
+      document.addEventListener('click', (e) => {
+        const cat = e.target.closest('.cat');
+        if (!cat) return;
+        const selected = cat.dataset.cat;
+        activeCategory = activeCategory === selected ? null : selected;
+        renderCategories('categoryList');
+        renderCategories('shopCategoryList', true);
+        renderProducts();
+        renderSubscriptions();
+        addLog(`分类筛选 → ${activeCategory || '全部'}`);
+      });
+      document.getElementById('searchInput').addEventListener('input', () => {
+        renderProducts();
+        addLog('搜索关键词变化');
+      });
+      document.getElementById('magicBtn').addEventListener('click', () => {
+        setChip('flash');
+        showToast('已定位到 Flash Sale');
+      });
+      document.getElementById('communityTabs').addEventListener('click', (e) => {
+        const seg = e.target.closest('.seg');
+        if (!seg) return;
+        document.querySelectorAll('.seg').forEach((x) => x.classList.remove('active'));
+        seg.classList.add('active');
+        renderCommunity(seg.dataset.tab);
+        addLog(`社区 Tab → ${seg.dataset.tab}`);
+      });
+      document.getElementById('checkInBtn').addEventListener('click', () => {
+        const pointEl = document.getElementById('points');
+        pointEl.textContent = String(Number(pointEl.textContent) + 10);
+        addLog('签到成功，积分 +10');
+        showToast('签到成功 +10');
+      });
+      document.getElementById('autoDemoBtn').addEventListener('click', () => {
+        clearTimeout(autoDemoTimer);
+        addLog('开始自动演示');
+        setScreen('home');
+        setChip('flash');
+        autoDemoTimer = setTimeout(() => {
+          setScreen('shop');
+          activeCategory = 'drink';
+          renderCategories('categoryList');
+          renderCategories('shopCategoryList', true);
+          renderSubscriptions();
+          showToast('演示：订阅筛选饮料');
+        }, 700);
+        autoDemoTimer = setTimeout(() => {
+          setScreen('community');
+          renderCommunity('live');
+          document.querySelectorAll('.seg').forEach((x) => x.classList.remove('active'));
+          document.querySelector('[data-tab="live"]').classList.add('active');
+          showToast('演示：切换到 Live');
+        }, 1400);
+        autoDemoTimer = setTimeout(() => {
+          setScreen('club');
+          document.getElementById('checkInBtn').click();
+          addLog('自动演示结束');
+        }, 2100);
+      });
+      document.getElementById('resetDemoBtn').addEventListener('click', () => {
+        clearTimeout(autoDemoTimer);
+        activeCategory = null;
+        document.getElementById('searchInput').value = '';
+        setChip('all');
+        setScreen('home');
+        document.querySelectorAll('.seg').forEach((x) => x.classList.remove('active'));
+        document.querySelector('[data-tab="group"]').classList.add('active');
+        renderCommunity('group');
+        document.getElementById('points').textContent = '120';
+        renderCategories('categoryList');
+        renderCategories('shopCategoryList', true);
+        renderSubscriptions();
+        addLog('状态已重置');
+        showToast('已重置 Demo');
+      });
+
+      renderCategories('categoryList');
+      renderCategories('shopCategoryList', true);
+      renderProducts();
+      renderSubscriptions();
+      renderCommunity();
+      addLog('Demo 已就绪，可开始交互');
+    </script>
+  </body>
+</html>
